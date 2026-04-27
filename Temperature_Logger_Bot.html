@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>WX LOGGER · by NIKHIL</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05070f;--bg2:#090d1a;--bg3:#0e1220;--bg4:#131828;
+  --b1:#1a2238;--b2:#243050;--b3:#334470;
+  --t1:#d6e4ff;--t2:#8aa4d8;--t3:#3d5280;--t4:#1e2e50;
+  --g:#00ffb3;--gbg:rgba(0,255,179,0.07);--gbr:rgba(0,255,179,0.25);
+  --a:#ffb347;--abg:rgba(255,179,71,0.07);--abr:rgba(255,179,71,0.25);
+  --p:#7b8fff;--pbg:rgba(123,143,255,0.07);--pbr:rgba(123,143,255,0.25);
+  --r:#ff4d6d;--rbg:rgba(255,77,109,0.07);--rbr:rgba(255,77,109,0.3);
+  --milan:#00ffb3;--paris:#7b8fff;--london:#ffb347;
+  --mono:'JetBrains Mono',monospace;--radius:6px;
+}
+body{background:var(--bg);color:var(--t1);font-family:var(--mono);font-size:14px;line-height:1.6;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(0,255,179,0.04) 0%,transparent 60%);pointer-events:none;z-index:0}
+.app{padding:24px 28px;position:relative;z-index:1;max-width:1900px;margin:0 auto}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--b1)}
+.brand-wrap{display:flex;align-items:center;gap:16px}
+.brand-icon{width:44px;height:44px;flex-shrink:0}
+.brand{font-size:21px;font-weight:700;letter-spacing:3px;line-height:1;display:flex;align-items:baseline;gap:8px}
+.brand .tx{color:var(--g)}
+.brand .byline{font-size:11px;font-weight:400;letter-spacing:5px;color:var(--t3);margin-left:4px}
+.sub{font-size:11px;color:var(--t3);letter-spacing:3px;margin-top:5px}
+.hdr-right{display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+.clk-line{display:flex;align-items:center;gap:8px}
+.clk-lbl{font-size:10px;color:var(--t3);letter-spacing:3px;min-width:34px;text-align:right}
+.clk-val{font-size:14px;font-weight:600;color:var(--t1);letter-spacing:2px}
+.clk-line.date-row .clk-val{color:var(--g);font-size:13px}
+
+/* STATUS BAR */
+.statusbar{display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:11px 18px;background:var(--bg2);border:1px solid var(--b1);border-radius:var(--radius);flex-wrap:wrap}
+.sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;transition:background .3s}
+.sdot.idle{background:var(--t3)}
+.sdot.running{background:var(--g);box-shadow:0 0 8px rgba(0,255,179,0.6);animation:pulse 1.5s infinite}
+.sdot.fetching{background:var(--a);box-shadow:0 0 8px rgba(255,179,71,0.6);animation:pulse 0.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.35}}
+.stxt{font-size:12px;color:var(--t2);letter-spacing:1px;flex:1}
+.snext{font-size:11px;color:var(--t3);letter-spacing:1px;min-width:140px;text-align:right}
+.scount{font-size:11px;padding:3px 10px;border-radius:4px;background:var(--gbg);border:1px solid var(--gbr);color:var(--g);letter-spacing:1px}
+
+/* CONTROLS */
+.ctrl{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.sbtn{font-size:12px;padding:10px 28px;border:1px solid var(--g);background:var(--gbg);color:var(--g);cursor:pointer;border-radius:var(--radius);letter-spacing:3px;font-family:var(--mono);font-weight:700;transition:all .15s}
+.sbtn:hover{box-shadow:0 0 20px rgba(0,255,179,0.2)}
+.sbtn:disabled{opacity:.3;cursor:not-allowed}
+.sbtn.stop{border-color:var(--r);background:var(--rbg);color:var(--r)}
+.sbtn.stop:hover{box-shadow:0 0 16px rgba(255,77,109,0.2)}
+.rbtn{font-size:11px;padding:9px 20px;border:1px solid var(--b2);background:transparent;color:var(--t2);cursor:pointer;border-radius:var(--radius);letter-spacing:2px;font-family:var(--mono);font-weight:500;transition:all .15s}
+.rbtn:hover{color:var(--t1);border-color:var(--b3);background:var(--bg3)}
+.rbtn:disabled{opacity:.3;cursor:not-allowed}
+.rbtn.csv{border-color:var(--p);color:var(--p)}.rbtn.csv:hover{background:var(--pbg)}
+.rbtn.xls{border-color:var(--g);color:var(--g)}.rbtn.xls:hover{background:var(--gbg)}
+.rbtn.clr{border-color:var(--r);color:var(--r)}.rbtn.clr:hover{background:var(--rbg)}
+.rbtn.now{border-color:var(--a);color:var(--a)}.rbtn.now:hover{background:var(--abg)}
+.csep{width:1px;height:26px;background:var(--b2);margin:0 2px}
+
+/* CITY TABS */
+.ctabs{display:flex;margin-bottom:16px;border-bottom:1px solid var(--b1);gap:2px}
+.ctab{font-size:12px;padding:10px 24px;border:none;background:transparent;color:var(--t3);cursor:pointer;letter-spacing:3px;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;font-family:var(--mono);font-weight:500}
+.ctab:hover{color:var(--t2);background:rgba(255,255,255,0.02)}
+.ctab.am{color:var(--milan);border-bottom-color:var(--milan)}
+.ctab.ap{color:var(--paris);border-bottom-color:var(--paris)}
+.ctab.al{color:var(--london);border-bottom-color:var(--london)}
+
+.panel{display:none}.panel.show{display:block}
+
+/* CITY META */
+.city-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding:14px 20px;background:var(--bg2);border:1px solid var(--b1);border-radius:var(--radius);gap:16px;flex-wrap:wrap}
+.cm-iata{font-size:26px;font-weight:700;letter-spacing:5px;line-height:1}
+.cm-loc{font-size:11px;color:var(--t3);margin-top:4px;letter-spacing:1px}
+.cm-ltime{font-size:24px;font-weight:600;text-align:center;letter-spacing:2px}
+.cm-date{font-size:11px;color:var(--g);text-align:center;margin-top:3px;letter-spacing:2px}
+.cm-tz{font-size:10px;color:var(--t3);text-align:center;margin-top:2px;letter-spacing:2px}
+.cm-right{text-align:right}
+.cm-window{font-size:11px;font-weight:600;letter-spacing:2px;margin-top:4px}
+.cm-logs{font-size:10px;color:var(--t3);margin-top:3px;letter-spacing:1px}
+
+/* MODEL PILLS */
+.mbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.mpill{font-size:10px;padding:3px 10px;border:1px solid var(--b2);border-radius:4px;color:var(--t3);letter-spacing:1px}
+.mpill.top4{font-weight:700}
+.mpill.avgpill{background:var(--abg);border-color:var(--abr);color:var(--a);font-weight:700}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat-card{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--radius);padding:14px 18px;position:relative;overflow:hidden}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px}
+.sc-g::before{background:linear-gradient(90deg,transparent,var(--g),transparent)}
+.sc-a::before{background:linear-gradient(90deg,transparent,var(--a),transparent)}
+.sc-p::before{background:linear-gradient(90deg,transparent,var(--p),transparent)}
+.sc-b::before{background:linear-gradient(90deg,transparent,var(--t2),transparent)}
+.slbl{font-size:10px;color:var(--t3);letter-spacing:3px;margin-bottom:6px}
+.sval{font-size:26px;font-weight:700;letter-spacing:1px;line-height:1}
+.ssub{font-size:10px;color:var(--t3);margin-top:5px;letter-spacing:1px}
+.sc-g .sval{color:var(--g)}.sc-a .sval{color:var(--a)}.sc-p .sval{color:var(--p)}.sc-b .sval{color:var(--t2)}
+
+/* TREND */
+.trend-wrap{background:var(--bg2);border:1px solid var(--b1);border-radius:var(--radius);padding:14px 18px;margin-bottom:14px}
+.trend-hdr{font-size:10px;color:var(--t3);letter-spacing:3px;margin-bottom:10px;display:flex;justify-content:space-between}
+.trend-svg{width:100%;height:72px}
+
+/* SEC HEADER */
+.sec-hdr{font-size:10px;color:var(--t3);letter-spacing:4px;margin:16px 0 10px;display:flex;align-items:center;gap:10px;font-weight:500}
+.sec-hdr::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--b2),transparent)}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--b1);border-radius:var(--radius);background:var(--bg2)}
+table{width:100%;border-collapse:collapse}
+thead th{font-size:10px;color:var(--t3);padding:9px 10px;text-align:center;border-bottom:1px solid var(--b1);background:var(--bg3);letter-spacing:1px;white-space:nowrap;font-weight:500}
+thead th:first-child{text-align:left;min-width:100px;padding-left:14px;position:sticky;left:0;z-index:3;background:var(--bg3)}
+thead th.avg-col{border-left:1px solid var(--b2);color:var(--a);font-weight:700}
+thead th.ist-col{color:var(--p)}
+tbody tr{border-bottom:1px solid var(--b1)}
+tbody tr:last-child{border-bottom:none}
+tbody tr.lrow td{background:rgba(0,255,179,0.04)}
+tbody tr.lrow td:first-child{background:rgba(0,255,179,0.06)}
+tbody tr:hover td{background:rgba(255,255,255,0.016)}
+tbody td{padding:8px 10px;font-size:12px;text-align:center;color:var(--t1);white-space:nowrap}
+tbody td:first-child{text-align:left;font-size:11px;color:var(--t2);padding-left:14px;font-weight:500;position:sticky;left:0;z-index:2;background:var(--bg2)}
+tbody tr.lrow td:first-child{color:var(--g)}
+tbody td.avg-cell{color:var(--a);font-weight:700;border-left:1px solid var(--b2)}
+tbody td.ist-cell{color:var(--p)}
+tbody td.na{color:var(--t4);font-size:10px}
+.empty-tbl{padding:48px;text-align:center;color:var(--t3);font-size:12px;letter-spacing:2px}
+.empty-ico{font-size:24px;margin-bottom:10px;opacity:0.3}
+
+/* BOTTOM */
+.bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--b1)}
+.lastfetch{font-size:11px;color:var(--t3);letter-spacing:1px}
+.storage-info{font-size:10px;color:var(--t4);letter-spacing:1px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 22px;background:var(--bg2);border:1px solid var(--gbr);color:var(--g);font-size:11px;letter-spacing:2px;border-radius:var(--radius);z-index:999;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{border-color:var(--rbr);color:var(--r)}
+.toast.info{border-color:var(--pbr);color:var(--p)}
+
+/* FETCH OVERLAY */
+.fov{position:fixed;top:14px;right:14px;background:var(--bg2);border:1px solid var(--abr);border-radius:var(--radius);padding:10px 18px;font-size:11px;color:var(--a);letter-spacing:2px;z-index:998;display:none;align-items:center;gap:10px}
+.fov.show{display:flex}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:13px;height:13px;border:2px solid var(--abr);border-top-color:var(--a);border-radius:50%;animation:spin 0.7s linear infinite}
+
+/* ROLLING WINDOW INFO */
+.rwin-info{display:inline-flex;align-items:center;gap:6px;font-size:10px;padding:3px 9px;border-radius:4px;background:var(--gbg);border:1px solid var(--gbr);color:var(--g);letter-spacing:1px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="fov" id="fov"><div class="spinner"></div><span id="fov-txt">Fetching...</span></div>
+<div class="toast" id="toast"></div>
+
+<div class="app">
+<!-- HEADER -->
+<div class="hdr">
+  <div class="brand-wrap">
+    <svg class="brand-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="18" y="6" width="8" height="24" rx="4" fill="none" stroke="#1a2238" stroke-width="1.5"/>
+      <rect x="19.5" y="7.5" width="5" height="21" rx="2.5" fill="#0e1220"/>
+      <rect x="19.5" y="17" width="5" height="11.5" rx="1" fill="url(#mg)">
+        <animate attributeName="height" values="5;11.5;8;11.5" dur="4s" repeatCount="indefinite"/>
+        <animate attributeName="y" values="23.5;17;20.5;17" dur="4s" repeatCount="indefinite"/>
+      </rect>
+      <circle cx="22" cy="32" r="6" fill="none" stroke="#1a2238" stroke-width="1.5"/>
+      <circle cx="22" cy="32" r="4.5" fill="#00ffb3" opacity="0.9"/>
+      <circle cx="22" cy="32" r="2.5" fill="#00ffb3"/>
+      <circle cx="22" cy="32" r="6" fill="#00ffb3" opacity="0.08"/>
+      <line x1="26" y1="13" x2="29" y2="13" stroke="#1a2238" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="26" y1="18" x2="28" y2="18" stroke="#1a2238" stroke-width="1" stroke-linecap="round"/>
+      <line x1="26" y1="23" x2="29" y2="23" stroke="#1a2238" stroke-width="1.5" stroke-linecap="round"/>
+      <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00ffb3" stop-opacity="0.7"/><stop offset="100%" stop-color="#00ffb3"/></linearGradient></defs>
+    </svg>
+    <div>
+      <div class="brand"><span class="tx">WX LOGGER</span><span class="byline">by NIKHIL</span></div>
+      <div class="sub">24/7 ROLLING HIGH · MILAN · PARIS · LONDON · POLYMARKET</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="clk-line"><span class="clk-lbl">IST</span><span class="clk-val" id="ist">--:--:--</span></div>
+    <div class="clk-line"><span class="clk-lbl">UTC</span><span class="clk-val" id="utc">--:--:--</span></div>
+    <div class="clk-line date-row"><span class="clk-lbl">DATE</span><span class="clk-val" id="hdr-date">--/--/----</span></div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sdot idle" id="sdot"></div>
+  <div class="stxt" id="stxt">Logger idle — START dabao</div>
+  <div class="snext" id="snext"></div>
+  <div class="scount" id="scount">0 logs today</div>
+</div>
+
+<!-- CONTROLS -->
+<div class="ctrl">
+  <button class="sbtn" id="startbtn" onclick="startLogger()">▶ START LOGGER</button>
+  <button class="sbtn stop" id="stopbtn" onclick="stopLogger()" style="display:none">■ STOP</button>
+  <div class="csep"></div>
+  <button class="rbtn now" id="fetchnowbtn" onclick="manualFetch()" disabled>⟳ FETCH NOW</button>
+  <div class="csep"></div>
+  <button class="rbtn csv" onclick="exportCSV()">↓ EXPORT CSV</button>
+  <button class="rbtn clr" onclick="clearToday()">✕ CLEAR TODAY</button>
+</div>
+
+<!-- CITY TABS -->
+<div class="ctabs">
+  <button class="ctab am" id="tab-milan" onclick="setCity('milan',this)">LIMC · MILAN</button>
+  <button class="ctab" id="tab-paris" onclick="setCity('paris',this)">LFPB · PARIS</button>
+  <button class="ctab" id="tab-london" onclick="setCity('london',this)">EGLC · LONDON</button>
+</div>
+
+<div id="panel-milan" class="panel show"></div>
+<div id="panel-paris" class="panel"></div>
+<div id="panel-london" class="panel"></div>
+
+<div class="bottom">
+  <div class="lastfetch" id="lastfetch">— not fetched yet —</div>
+  <div class="storage-info">Data: localStorage · CSV: manual export · Python script: auto Excel save</div>
+</div>
+</div><!-- /app -->
+
+<script>
+// ════════════════════════════════════════════════════
+// CONFIG
+// ════════════════════════════════════════════════════
+const CITIES = {
+  milan: {
+    iata:'LIMC', name:'MILAN', loc:'45.464°N 9.190°E · Città di Milano, Lombardia',
+    tz:'Europe/Rome', utcOff:2, lat:45.464, lon:9.190, cc:'milan',
+    models:[
+      {label:'ICON-EU',   ep:'dwd',      mp:'icon_eu'},
+      {label:'ICON-D2',   ep:'dwd',      mp:'icon_d2'},
+      {label:'AROME-HD',  ep:'mf',       mp:'arome_france_hd'},
+      {label:'AROME',     ep:'mf',       mp:'arome_france'},
+      {label:'GEO-AROME', ep:'geo',      mp:'geosphere_arome_austria'}
+    ]
+  },
+  paris: {
+    iata:'LFPB', name:'PARIS', loc:'48.853°N 2.348°E · Paris Le Bourget, Île-de-France',
+    tz:'Europe/Paris', utcOff:2, lat:48.853, lon:2.348, cc:'paris',
+    models:[
+      {label:'AROME-HD',  ep:'mf',       mp:'arome_france_hd'},
+      {label:'AROME',     ep:'mf',       mp:'arome_france'},
+      {label:'ICON-D2',   ep:'dwd',      mp:'icon_d2'},
+      {label:'ICON-EU',   ep:'dwd',      mp:'icon_eu'},
+      {label:'UKV',       ep:'forecast', mp:'ukmo_seamless'}
+    ]
+  },
+  london: {
+    iata:'EGLC', name:'LONDON', loc:'51.507°N 0.128°W · London City / Central London',
+    tz:'Europe/London', utcOff:1, lat:51.507, lon:-0.128, cc:'london',
+    models:[
+      {label:'UKV',       ep:'forecast', mp:'ukmo_seamless'},
+      {label:'AROME-HD',  ep:'mf',       mp:'arome_france_hd'},
+      {label:'ICON-EU',   ep:'dwd',      mp:'icon_eu'},
+      {label:'ICON-D2',   ep:'dwd',      mp:'icon_d2'},
+      {label:'AROME',     ep:'mf',       mp:'arome_france'}
+    ]
+  }
+};
+
+const EP = {
+  dwd:     'https://api.open-meteo.com/v1/dwd-icon',
+  mf:      'https://api.open-meteo.com/v1/meteofrance',
+  forecast:'https://api.open-meteo.com/v1/forecast',
+  geo:     'https://api.open-meteo.com/v1/forecast'
+};
+
+const INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
+
+// ════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════
+let activeCity = 'milan';
+let isRunning  = false;
+let isFetching = false;
+let timerID    = null;
+let nextFetchAt= null;
+let logData    = {}; // { 'YYYY-MM-DD': { milan:[...], paris:[...], london:[...] } }
+
+try { logData = JSON.parse(localStorage.getItem('wx_logger_v2') || '{}'); } catch(e) { logData={}; }
+
+// ════════════════════════════════════════════════════
+// CLOCK
+// ════════════════════════════════════════════════════
+function tick() {
+  const n = new Date();
+  document.getElementById('ist').textContent  = n.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:false});
+  document.getElementById('utc').textContent  = n.toLocaleTimeString('en-GB',{timeZone:'UTC',hour12:false});
+  const dd=String(n.getUTCDate()).padStart(2,'0'), mm=String(n.getUTCMonth()+1).padStart(2,'0');
+  document.getElementById('hdr-date').textContent = `${dd}/${mm}/${n.getUTCFullYear()}`;
+
+  Object.keys(CITIES).forEach(id => {
+    const el=document.getElementById('ltime-'+id), del=document.getElementById('ldate-'+id);
+    if(el) el.textContent = n.toLocaleTimeString('en-GB',{timeZone:CITIES[id].tz,hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if(del){
+      const cd=new Date(n.toLocaleString('en-US',{timeZone:CITIES[id].tz}));
+      del.textContent=`${String(cd.getDate()).padStart(2,'0')}/${String(cd.getMonth()+1).padStart(2,'0')}/${cd.getFullYear()}`;
+    }
+  });
+
+  if(isRunning && nextFetchAt && !isFetching){
+    const diff=Math.max(0,nextFetchAt-Date.now());
+    const min=Math.floor(diff/60000), sec=Math.floor((diff%60000)/1000);
+    document.getElementById('snext').textContent=`Next: ${min}:${String(sec).padStart(2,'0')}`;
+  }
+}
+setInterval(tick,1000); tick();
+
+// ════════════════════════════════════════════════════
+// DATE/TIME HELPERS
+// ════════════════════════════════════════════════════
+function todayKey() {
+  // Use UTC date as key
+  const n=new Date();
+  return `${n.getUTCFullYear()}-${String(n.getUTCMonth()+1).padStart(2,'0')}-${String(n.getUTCDate()).padStart(2,'0')}`;
+}
+
+function todayLabel() {
+  const n=new Date();
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${String(n.getDate()).padStart(2,'0')}-${M[n.getMonth()]}-${n.getFullYear()}`;
+}
+
+// Get city local date string YYYY-MM-DD
+function getCityLocalDate(cityId) {
+  const city=CITIES[cityId];
+  const now=new Date();
+  const local=new Date(now.toLocaleString('en-US',{timeZone:city.tz}));
+  return `${local.getFullYear()}-${String(local.getMonth()+1).padStart(2,'0')}-${String(local.getDate()).padStart(2,'0')}`;
+}
+
+// Get city local time HH:MM
+function getCityLocalHHMM(cityId) {
+  const city=CITIES[cityId];
+  const now=new Date();
+  return now.toLocaleTimeString('en-GB',{timeZone:city.tz,hour12:false,hour:'2-digit',minute:'2-digit'});
+}
+
+// Format date as "12:00AM (26/04/2026)"
+function formatLocalTimeLabel(cityId, dateObj) {
+  const city=CITIES[cityId];
+  const local=new Date(dateObj.toLocaleString('en-US',{timeZone:city.tz}));
+  const h=local.getHours(), m=local.getMinutes();
+  const hh=h%12===0?12:h%12;
+  const ampm=h<12?'AM':'PM';
+  const mm=String(m).padStart(2,'0');
+  const dd=String(local.getDate()).padStart(2,'0');
+  const mo=String(local.getMonth()+1).padStart(2,'0');
+  const yyyy=local.getFullYear();
+  return `${hh}:${mm}${ampm} (${dd}/${mo}/${yyyy})`;
+}
+
+// IST time string
+function getISTLabel(dateObj) {
+  return dateObj.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:true,hour:'2-digit',minute:'2-digit'})
+    +' ('+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dateObj.getMonth()]+' '+String(dateObj.getDate()).padStart(2,'0')+')';
+}
+
+function saveStorage() {
+  try { localStorage.setItem('wx_logger_v2', JSON.stringify(logData)); } catch(e){}
+}
+
+// ════════════════════════════════════════════════════
+// ROLLING WINDOW HIGH — DST-aware fix
+// Strategy: iterate every UTC timestamp in hourly array,
+// convert to city local time using Intl (fully DST-aware),
+// keep only entries on the same local date AND hour >= now.
+// No hardcoded UTC offsets — works correctly at midnight too.
+// ════════════════════════════════════════════════════
+function getRollingHigh(hourly, cityId) {
+  if(!hourly||!hourly.time||!hourly.temperature_2m) return null;
+
+  const city = CITIES[cityId];
+  const now  = new Date();
+
+  // Get current city local date and hour via Intl (DST-aware)
+  // en-CA locale gives "YYYY-MM-DD, HH:MM:SS" format
+  const localNowStr      = now.toLocaleString('en-CA', {timeZone: city.tz, hour12: false});
+  const [localDatePart, localTimePart] = localNowStr.split(', ');
+  const currentLocalDate = localDatePart;                          // "2026-04-27"
+  const currentLocalHour = parseInt(localTimePart.split(':')[0], 10); // 0-23
+
+  let maxTemp = null;
+
+  for(let i = 0; i < hourly.time.length; i++) {
+    const v = hourly.temperature_2m[i];
+    if(v === null || v === undefined) continue;
+
+    // hourly.time[i] = "2026-04-27T22:00" (UTC) — append Z to parse as UTC
+    const utcDt = new Date(hourly.time[i] + ':00Z');
+
+    // Convert to city local using Intl (DST-aware)
+    const cityLocalStr = utcDt.toLocaleString('en-CA', {timeZone: city.tz, hour12: false});
+    const [cDatePart, cTimePart] = cityLocalStr.split(', ');
+    const cHour = parseInt(cTimePart.split(':')[0], 10);
+
+    // Include only: same local date AND local hour >= current local hour
+    if(cDatePart === currentLocalDate && cHour >= currentLocalHour) {
+      if(maxTemp === null || v > maxTemp) maxTemp = v;
+    }
+  }
+
+  return maxTemp;
+}
+
+// ════════════════════════════════════════════════════
+// FETCH ONE MODEL
+// ════════════════════════════════════════════════════
+async function fetchModel(city, model) {
+  const base = EP[model.ep];
+  const url  = `${base}?latitude=${city.lat}&longitude=${city.lon}&hourly=temperature_2m&timezone=UTC&forecast_days=3&past_hours=48&models=${model.mp}`;
+
+  // Manual timeout — AbortSignal.timeout() causes postMessage cloning errors in some browsers
+  const controller = new AbortController();
+  const timeoutId  = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const r = await fetch(url, {signal: controller.signal});
+    clearTimeout(timeoutId);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    if(j.error) throw new Error(j.reason||'API error');
+    if(!j.hourly||!j.hourly.time) throw new Error('No hourly data');
+    return j.hourly;
+  } catch(e) {
+    clearTimeout(timeoutId);
+    if(e.name === 'AbortError') throw new Error('Request timeout (15s)');
+    throw e;
+  }
+}
+
+// ════════════════════════════════════════════════════
+// FETCH ALL CITIES
+// ════════════════════════════════════════════════════
+async function fetchAll() {
+  if(isFetching) return;
+  isFetching = true;
+  const fov=document.getElementById('fov'), fovTxt=document.getElementById('fov-txt');
+  fov.classList.add('show');
+  setDot('fetching');
+  setStatus('Fetching data...');
+
+  const fetchTime = new Date();
+  const key       = todayKey();
+  if(!logData[key]) logData[key] = {milan:[],paris:[],london:[]};
+
+  for(const [cid, city] of Object.entries(CITIES)) {
+    fovTxt.textContent = `Fetching ${city.name}...`;
+    const modelResults = [];
+
+    for(const model of city.models) {
+      try {
+        const hourly = await fetchModel(city, model);
+        const high   = getRollingHigh(hourly, cid);
+        modelResults.push({label:model.label, high, err:null});
+      } catch(e) {
+        console.warn(`[${cid}][${model.label}]`, e.message);
+        modelResults.push({label:model.label, high:null, err:e.message});
+      }
+    }
+
+    // Top 4 avg
+    const top4vals = modelResults.slice(0,4).map(m=>m.high).filter(v=>v!==null);
+    const top4avg  = top4vals.length ? top4vals.reduce((a,b)=>a+b,0)/top4vals.length : null;
+
+    const entry = {
+      ts:        fetchTime.toISOString(),           // UTC ISO string
+      localTime: formatLocalTimeLabel(cid, fetchTime), // "12:00AM (26/04/2026)"
+      istTime:   getISTLabel(fetchTime),             // "03:30AM (Apr 26)"
+      utcTime:   fetchTime.toISOString().slice(0,16).replace('T',' ') + ' UTC',
+      models:    modelResults,
+      top4avg:   top4avg,
+      windowFrom: getCityLocalHHMM(cid),            // rolling window start
+    };
+
+    logData[key][cid].push(entry);
+  }
+
+  saveStorage();
+  document.getElementById('lastfetch').textContent =
+    'Last fetch: ' + fetchTime.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:true}) + ' IST';
+
+  renderPanel(activeCity);
+  updateCount();
+
+  fov.classList.remove('show');
+  isFetching = false;
+  setDot(isRunning?'running':'idle');
+  setStatus(isRunning?'Logger running · auto-fetch every 30 min':'Logger idle');
+  showToast('✓ Fetched & logged — ' + fetchTime.toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:true})+' IST');
+}
+
+// ════════════════════════════════════════════════════
+// LOGGER CONTROL
+// ════════════════════════════════════════════════════
+function startLogger() {
+  isRunning = true;
+  document.getElementById('startbtn').style.display='none';
+  document.getElementById('stopbtn').style.display='';
+  document.getElementById('fetchnowbtn').disabled=false;
+  setDot('running');
+  setStatus('Logger running · auto-fetch every 30 min');
+  showToast('▶ Logger started');
+  fetchAll();
+  scheduleNext();
+}
+
+function scheduleNext() {
+  if(timerID) clearTimeout(timerID);
+  nextFetchAt = Date.now() + INTERVAL_MS;
+  timerID = setTimeout(()=>{
+    if(isRunning){ fetchAll(); scheduleNext(); }
+  }, INTERVAL_MS);
+}
+
+function stopLogger() {
+  isRunning=false;
+  if(timerID) clearTimeout(timerID);
+  timerID=null; nextFetchAt=null;
+  document.getElementById('startbtn').style.display='';
+  document.getElementById('stopbtn').style.display='none';
+  document.getElementById('fetchnowbtn').disabled=true;
+  setDot('idle');
+  setStatus('Logger stopped');
+  document.getElementById('snext').textContent='';
+  showToast('■ Logger stopped');
+}
+
+function manualFetch() {
+  if(!isRunning||isFetching) return;
+  if(timerID) clearTimeout(timerID);
+  fetchAll().then(()=>{ if(isRunning) scheduleNext(); });
+}
+
+// ════════════════════════════════════════════════════
+// RENDER PANEL
+// ════════════════════════════════════════════════════
+function setCity(id, btn) {
+  activeCity=id;
+  document.querySelectorAll('.ctab').forEach(b=>b.className='ctab');
+  btn.className='ctab '+{milan:'am',paris:'ap',london:'al'}[id];
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('show'));
+  document.getElementById('panel-'+id).classList.add('show');
+  renderPanel(id);
+}
+
+function renderPanel(cid) {
+  const city  = CITIES[cid];
+  const cc    = `var(--${city.cc})`;
+  const key   = todayKey();
+  const rows  = (logData[key]&&logData[key][cid]) ? logData[key][cid] : [];
+  const el    = document.getElementById('panel-'+cid);
+  if(!el) return;
+
+  // Stats
+  const avgs = rows.map(r=>r.top4avg).filter(v=>v!==null);
+  const maxAvg   = avgs.length ? Math.max(...avgs) : null;
+  const minAvg   = avgs.length ? Math.min(...avgs) : null;
+  const latestEntry = rows.length ? rows[rows.length-1] : null;
+  const latestAvg   = latestEntry ? latestEntry.top4avg : null;
+
+  // Model pills
+  const mPills = city.models.map((m,i)=>
+    `<span class="mpill ${i<4?'top4':''}" style="${i<4?`border-color:${cc};color:${cc}`:''}">${m.label}</span>`
+  ).join('') + `<span class="mpill avgpill">TOP-4 AVG</span>`;
+
+  // Stats cards
+  const statsHTML = `<div class="stats-row">
+    <div class="stat-card sc-g">
+      <div class="slbl">LATEST TOP-4 AVG</div>
+      <div class="sval">${latestAvg!==null?latestAvg.toFixed(1)+'°':'—'}</div>
+      <div class="ssub">${latestEntry?latestEntry.windowFrom+' local rolling':'not fetched yet'}</div>
+    </div>
+    <div class="stat-card sc-a">
+      <div class="slbl">SESSION HIGH AVG</div>
+      <div class="sval">${maxAvg!==null?maxAvg.toFixed(1)+'°':'—'}</div>
+      <div class="ssub">Highest top-4 avg today</div>
+    </div>
+    <div class="stat-card sc-p">
+      <div class="slbl">SESSION LOW AVG</div>
+      <div class="sval">${minAvg!==null?minAvg.toFixed(1)+'°':'—'}</div>
+      <div class="ssub">Lowest top-4 avg today</div>
+    </div>
+    <div class="stat-card sc-b">
+      <div class="slbl">TOTAL LOGS</div>
+      <div class="sval">${rows.length}</div>
+      <div class="ssub">${todayLabel()}</div>
+    </div>
+  </div>`;
+
+  // Trend
+  const trendHTML = buildTrend(rows, cc, cid);
+
+  // Table
+  const tableHTML = buildTable(cid, city, rows, cc);
+
+  el.innerHTML = `
+    <div class="city-meta">
+      <div>
+        <div class="cm-iata" style="color:${cc}">${city.iata}</div>
+        <div class="cm-loc">${city.loc}</div>
+      </div>
+      <div>
+        <div class="cm-ltime" id="ltime-${cid}">--:--:--</div>
+        <div class="cm-date" id="ldate-${cid}">--/--/----</div>
+        <div class="cm-tz">${city.tz}</div>
+      </div>
+      <div class="cm-right">
+        <div class="rwin-info">ROLLING HIGH · NOW→23:30</div>
+        <div class="cm-window" style="color:${cc};margin-top:8px">00:00 → 23:30 LOCAL · 30 MIN</div>
+        <div class="cm-logs">${rows.length} log${rows.length!==1?'s':''} · ${todayLabel()}</div>
+      </div>
+    </div>
+    <div class="mbar">${mPills}</div>
+    ${statsHTML}
+    <div class="sec-hdr">TOP-4 AVG TREND · TODAY</div>
+    ${trendHTML}
+    <div class="sec-hdr">FULL LOG · ${todayLabel()}</div>
+    ${tableHTML}`;
+}
+
+function buildTrend(rows, cc, cid) {
+  const avgs = rows.map(r=>r.top4avg).filter(v=>v!==null);
+  if(!avgs.length) return `<div class="trend-wrap"><div style="padding:20px;text-align:center;font-size:11px;color:var(--t3);letter-spacing:2px">No data yet — start logger</div></div>`;
+  const W=900,H=72,pad=8;
+  const mn=Math.min(...avgs)-0.3, mx=Math.max(...avgs)+0.3;
+  const range=mx-mn||0.5;
+  const pts=avgs.map((v,i)=>`${pad+i*(W-pad*2)/(Math.max(avgs.length-1,1))},${H-pad-(v-mn)/range*(H-pad*2)}`).join(' ');
+  const fillPts=`${pad},${H} ${pts} ${pad+(avgs.length-1)*(W-pad*2)/(Math.max(avgs.length-1,1))},${H}`;
+  const latest=avgs[avgs.length-1];
+  return `<div class="trend-wrap">
+    <div class="trend-hdr">
+      <span>TOP-4 AVG ROLLING HIGH · ${avgs.length} READINGS</span>
+      <span style="color:var(--a)">${latest.toFixed(1)}°C latest</span>
+    </div>
+    <svg class="trend-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs><linearGradient id="tg${cid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${cc}" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="${cc}" stop-opacity="0.01"/>
+      </linearGradient></defs>
+      <polygon points="${fillPts}" fill="url(#tg${cid})"/>
+      <polyline points="${pts}" fill="none" stroke="${cc}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+      ${avgs.map((v,i)=>{
+        const x=pad+i*(W-pad*2)/(Math.max(avgs.length-1,1));
+        const y=H-pad-(v-mn)/range*(H-pad*2);
+        const isLast=i===avgs.length-1;
+        return `<circle cx="${x}" cy="${y}" r="${isLast?4:2.5}" fill="${cc}" opacity="${isLast?1:0.45}"/>`;
+      }).join('')}
+    </svg>
+  </div>`;
+}
+
+function buildTable(cid, city, rows, cc) {
+  if(!rows.length) return `<div class="tbl-wrap"><div class="empty-tbl"><div class="empty-ico">📊</div>Logger start karo — har 30 min mein data aayega</div></div>`;
+
+  // Header
+  let thead=`<thead><tr>
+    <th>LOCAL TIME</th>
+    <th class="ist-col">IST TIME</th>
+    <th>UTC TIME</th>
+    <th>WINDOW</th>`;
+  city.models.forEach((m,i)=>{
+    thead+=`<th style="${i<4?`color:${cc}`:''}">${m.label}</th>`;
+  });
+  thead+=`<th class="avg-col">TOP-4 AVG</th></tr></thead>`;
+
+  // Rows — latest first
+  let tbody='<tbody>';
+  [...rows].reverse().forEach((row,ri)=>{
+    const isLatest=ri===0;
+    tbody+=`<tr class="${isLatest?'lrow':''}">`;
+    tbody+=`<td>${row.localTime}${isLatest?' <span style="font-size:8px;background:var(--gbg);color:var(--g);border:1px solid var(--gbr);padding:1px 5px;border-radius:3px;margin-left:4px">LATEST</span>':''}</td>`;
+    tbody+=`<td class="ist-cell">${row.istTime}</td>`;
+    tbody+=`<td style="color:var(--t3);font-size:10px">${row.utcTime}</td>`;
+    tbody+=`<td style="font-size:10px;color:var(--t3)">${row.windowFrom}→23:30</td>`;
+    row.models.forEach((m,mi)=>{
+      const v=m.high;
+      const txt=v!==null?v.toFixed(1)+'°C':'<span class="na">—</span>';
+      tbody+=`<td ${mi<4?`style="color:${cc}"`:''}>${txt}</td>`;
+    });
+    const avg=row.top4avg!==null?row.top4avg.toFixed(1)+'°C':'<span class="na">—</span>';
+    tbody+=`<td class="avg-cell">${avg}</td></tr>`;
+  });
+  tbody+='</tbody>';
+
+  return `<div class="tbl-wrap"><table>${thead}${tbody}</table></div>`;
+}
+
+// ════════════════════════════════════════════════════
+// CSV EXPORT
+// ════════════════════════════════════════════════════
+function exportCSV() {
+  const key=todayKey(), label=todayLabel();
+  const now=new Date();
+  let csv=`WX LOGGER by NIKHIL · ${label}\nExported: ${now.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:true})} IST\nLogic: Rolling HIGH (current local time → 23:30)\n\n`;
+
+  Object.entries(CITIES).forEach(([cid,city])=>{
+    const rows=(logData[key]&&logData[key][cid])||[];
+    csv+=`=== ${city.iata} — ${city.name} ===\n`;
+    csv+=`Location: ${city.loc}\n`;
+    csv+=`Timezone: ${city.tz}\n`;
+    csv+=`Logs: ${rows.length}\n\n`;
+    csv+=`LOCAL TIME,IST TIME,UTC TIME,WINDOW,${city.models.map(m=>m.label).join(',')},TOP-4 AVG\n`;
+    rows.forEach(row=>{
+      const vals=row.models.map(m=>m.high!==null?m.high.toFixed(1):'N/A').join(',');
+      const avg=row.top4avg!==null?row.top4avg.toFixed(1):'N/A';
+      csv+=`${row.localTime},${row.istTime},${row.utcTime},${row.windowFrom}->23:30,${vals},${avg}\n`;
+    });
+    csv+='\n';
+  });
+
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`WX_LOG_${label}.csv`; a.click();
+  showToast(`↓ CSV: WX_LOG_${label}.csv`);
+}
+
+// ════════════════════════════════════════════════════
+// CLEAR TODAY
+// ════════════════════════════════════════════════════
+function clearToday() {
+  if(!confirm('Aaj ka sara data delete hoga. Sure ho?')) return;
+  delete logData[todayKey()];
+  saveStorage();
+  renderPanel(activeCity);
+  updateCount();
+  showToast('✕ Today data cleared', 'err');
+}
+
+// ════════════════════════════════════════════════════
+// UI HELPERS
+// ════════════════════════════════════════════════════
+function setDot(s){ document.getElementById('sdot').className='sdot '+s; }
+function setStatus(t){ document.getElementById('stxt').textContent=t; }
+function updateCount(){
+  const key=todayKey();
+  const n=(logData[key]&&logData[key][activeCity])?logData[key][activeCity].length:0;
+  document.getElementById('scount').textContent=`${n} logs today`;
+}
+function showToast(msg, type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast show'+(type?' '+type:'');
+  setTimeout(()=>t.className='toast',3200);
+}
+
+// ════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════
+function initPanels() {
+  Object.keys(CITIES).forEach(id=>{
+    document.getElementById('panel-'+id).innerHTML=`
+      <div class="city-meta">
+        <div><div class="cm-iata" style="color:var(--${CITIES[id].cc})">${CITIES[id].iata}</div><div class="cm-loc">${CITIES[id].loc}</div></div>
+        <div><div class="cm-ltime" id="ltime-${id}">--:--:--</div><div class="cm-date" id="ldate-${id}">--/--/----</div><div class="cm-tz">${CITIES[id].tz}</div></div>
+        <div></div>
+      </div>
+      <div class="empty-tbl" style="padding:60px"><div class="empty-ico">▶</div>START LOGGER dabao</div>`;
+  });
+}
+
+initPanels();
+const key=todayKey();
+if(logData[key] && Object.values(logData[key]).some(a=>a.length>0)){
+  renderPanel('milan'); renderPanel('paris'); renderPanel('london');
+  const lr=logData[key][activeCity];
+  if(lr&&lr.length){
+    const last=new Date(lr[lr.length-1].ts);
+    document.getElementById('lastfetch').textContent='Last fetch: '+last.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:true})+' IST';
+  }
+}
+updateCount();
+</script>
+</body>
+</html>
